@@ -61,6 +61,7 @@ from camera_ui_sdk import (
 
 from defaults import (
     CLIP_VISION_MODELS,
+    CPU_OFFLOAD_ROLES,
     DEFAULT_CLIP_VISION,
     DEFAULT_EXECUTION_PROVIDER,
     DEFAULT_FACE_DETECTOR,
@@ -90,6 +91,7 @@ from defaults import (
     clip_family,
     clip_score_band,
     clip_text_for,
+    offload_role,
     resolve_model,
 )
 from model_manager import OnnxModelManager, ProviderList
@@ -172,6 +174,23 @@ class ONNXPlugin(
                 "store": True,
                 "defaultValue": DEFAULT_EXECUTION_PROVIDER,
                 "required": True,
+                "onSet": self._on_provider_change,
+            },
+            {
+                "type": "string",
+                "key": "cpu_models",
+                "title": "Keep on CPU",
+                "description": (
+                    "Run these models on the CPU instead of the GPU, to leave GPU memory for detection and "
+                    "other apps. They only run now and then: clip-text when you search, face-embedder and "
+                    "person-embedder when a face or person is recognized, segmenter when you click an "
+                    "object, plate-ocr when a plate is read. Each takes a little longer on the CPU. Object, "
+                    "face and plate detection stay on the GPU. Empty keeps everything on the Execution Provider."
+                ),
+                "enum": CPU_OFFLOAD_ROLES,
+                "multiple": True,
+                "store": True,
+                "defaultValue": [],
                 "onSet": self._on_provider_change,
             },
             {
@@ -833,7 +852,15 @@ class ONNXPlugin(
             "arena_extend_strategy": "kSameAsRequested",
         }
 
-    def _resolve_provider_lists(self) -> list[ProviderList]:
+    def _cpu_roles(self) -> set[str]:
+        raw = self.storage.values.get("cpu_models", [])
+        values = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
+        return {str(value) for value in values} & set(CPU_OFFLOAD_ROLES)
+
+    def _resolve_provider_lists(self, model_name: str | None = None) -> list[ProviderList]:
+        if model_name is not None and offload_role(model_name) in self._cpu_roles():
+            return [["CPUExecutionProvider"]]
+
         pref = self.storage.values.get("execution_provider", DEFAULT_EXECUTION_PROVIDER)
         system = platform.system()
         machine = platform.machine()

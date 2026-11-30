@@ -113,6 +113,31 @@ DEFAULT_EXECUTION_PROVIDER = "auto"
 
 DEFAULT_OPTION = "default"
 
+# Models that can be kept on the CPU to leave GPU memory for detection ("Keep on CPU" setting).
+# Only models that run now and then (a search, a face or person to recognise, a plate to read, a click
+# to outline) are offered: the object, face and plate detectors run on every frame and stay accelerated.
+CPU_OFFLOAD_ROLES: list[str] = [
+    "clip-text",
+    "face-embedder",
+    "person-embedder",
+    "segmenter",
+    "plate-ocr",
+]
+
+
+def offload_role(model_name: str) -> str | None:
+    if model_name in CLIP_TEXT_MODELS:
+        return "clip-text"
+    if model_name in {spec.model for spec in FACE_EMBEDDERS.values()}:
+        return "face-embedder"
+    if model_name == PERSON_EMBEDDER_MODEL:
+        return "person-embedder"
+    if model_name in SEGMENTATION_MODELS:
+        return "segmenter"
+    if model_name in OCR_MODELS:
+        return "plate-ocr"
+    return None
+
 
 def resolve_model(name: str | None, fallback: str) -> str:
     return fallback if not name or name == DEFAULT_OPTION else name

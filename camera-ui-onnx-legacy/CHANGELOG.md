@@ -1,6 +1,7 @@
 ## [1.3.3]
 
 - **Uses much less GPU memory with the CUDA Execution Provider.** Each model's memory pool now grows by what it needs instead of doubling, which saved about 25% of GPU memory on a GTX 1080 and a Tesla P4 with no change in speed.
+- **New setting Keep on CPU frees GPU memory on cards shared with other apps.** Pick the models that only run now and then (the CLIP text encoder used for search, face and person recognition, segmentation, plate OCR) and they run on the CPU instead. Keeping only the CLIP text encoder on the CPU freed about 200 MB on a Tesla P4, and a search takes a moment longer. Empty by default, so nothing changes unless you pick something.
 
 ## [1.3.2]
 
